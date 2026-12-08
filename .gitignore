@@ -10,6 +10,19 @@
 
 # production
 /build
+/dist
+/.expo
+/android
+/ios
+/.android-sdk/
+/.gradle-local/
+/artifacts/
+expo-env.d.ts
+*.tsbuildinfo
+/credentials.json
+/.credentials/
+*.jks
+*.keystore
 
 # misc
 .DS_Store

@@ -1,164 +1,241 @@
+import { useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
 import {
-  Button,
-  Card,
-  HStack,
-  IconButton,
-  Separator,
-  Stack,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
   Text,
-  VStack,
-} from "@chakra-ui/react";
-import { Provider } from "./components/ui/provider";
-import { IoVolumeHigh, IoCopy, IoShareSocial } from "react-icons/io5";
-import { useMemo, useRef, useState } from "react";
-import { toPng } from "html-to-image";
-import QUOTES from "./en.json";
-import { copy } from "./copy";
-import { sayQuote } from "./speak";
+  View,
+} from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import QUOTES from './en.json';
+import { copy } from './copy';
+import { sayQuote, stopSpeaking } from './speak';
+import { shareQuote } from './shareQuote';
 
-function App() {
-  const [randomBetween0And364, setRandomBetween0And364] = useState<number>(
-    Math.floor(Math.random() * 365)
+type Action = 'speak' | 'copy' | 'share' | 'next';
+
+function QuoteScreen() {
+  const [quoteIndex, setQuoteIndex] = useState(() =>
+    Math.floor(Math.random() * QUOTES.length),
   );
+  const [pending, setPending] = useState<Action | null>(null);
+  const [feedback, setFeedback] = useState('');
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
+  const actionInProgress = useRef(false);
+  const quote = QUOTES[quoteIndex];
+  const quoteText = quote.phrase + '\n— ' + quote.author;
 
-  const quote = useMemo(
-    () => QUOTES[randomBetween0And364],
-    [randomBetween0And364]
-  );
+  useEffect(() => {
+    return () => {
+      void stopSpeaking().catch(() => {});
+    };
+  }, []);
 
-  const componentRef = useRef<HTMLDivElement>(null);
+  const runAction = async (action: Action, task: () => Promise<void>) => {
+    if (actionInProgress.current) return;
 
-  const downloadImage = async () => {
-    if (componentRef.current) {
-      try {
-        const dataUrl = await toPng(componentRef.current);
-        const link = document.createElement("a");
-        link.href = dataUrl;
-        link.download = "quote.png";
-        link.click();
-      } catch (err) {
-        console.error("Failed to generate image:", err);
-      }
+    actionInProgress.current = true;
+    setPending(action);
+    setFeedback('');
+
+    try {
+      await task();
+    } catch {
+      setFeedback('Unable to complete this action. Please try again.');
+    } finally {
+      actionInProgress.current = false;
+      setPending(null);
     }
   };
 
+  const nextQuote = async () => {
+    await stopSpeaking();
+    if (QUOTES.length > 1) {
+      setQuoteIndex((current) =>
+        (current + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) %
+        QUOTES.length,
+      );
+    }
+  };
+
+  const iconButton = (
+    action: Action,
+    icon: ComponentProps<typeof Ionicons>['name'],
+    label: string,
+    task: () => Promise<void>,
+  ) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: pending !== null, busy: pending === action }}
+      disabled={pending !== null}
+      onPress={() => void runAction(action, task)}
+      style={({ pressed }) => [
+        styles.iconButton,
+        pressed && styles.pressed,
+        pending !== null && styles.disabled,
+      ]}
+    >
+      {pending === action ? (
+        <ActivityIndicator color="#3b82f6" size="small" />
+      ) : (
+        <Ionicons name={icon} size={21} color="#3b82f6" />
+      )}
+    </Pressable>
+  );
+
   return (
-    <Provider>
-      <Stack
-        h="vh"
-        w={"vw"}
-        bg={"blue.500"}
-        justifyContent={"center"}
-        alignItems={"center"}
-      >
-        <Card.Root
-          ref={componentRef}
-          minW={"25vw"}
-          maxW={"500px"}
-          variant={"elevated"}
-          bg={"white"}
-          color={"blackAlpha.800"}
-          fontFamily={"sans-serif"}
-          borderRadius={"1.5vw"}
-        >
-          <Card.Header>
-            <Card.Title textAlign={"center"}>
-              <Text fontWeight={"bold"} textStyle="3xl">
-                Quote of the Day{" "}
-              </Text>
-            </Card.Title>
-          </Card.Header>
-          <Card.Body mt={5}>
-            <HStack gap={1}>
-              <Text
-                fontWeight={"bold"}
-                textStyle="3xl"
-                h={"100%"}
-                alignItems={"flex-start"}
-                display={"flex"}
-              >
-                &ldquo;
-              </Text>
-              <Text textStyle="lg">{quote.phrase}</Text>
-              <Text
-                fontWeight={"bold"}
-                textStyle="3xl"
-                h={"100%"}
-                alignItems={"flex-end"}
-                display={"flex"}
-              >
-                &rdquo;
-              </Text>
-            </HStack>
+    <SafeAreaView style={styles.screen}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View ref={cardRef} collapsable={false} style={styles.card}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Quote of the Day
+          </Text>
 
-            <Text fontStyle={"italic"} textStyle="sm" textAlign={"right"}>
-              — {quote.author}
-            </Text>
-          </Card.Body>
-          <Card.Footer>
-            <VStack w={"100%"} alignItems={"flex-start"}>
-              <Separator size="xs" w={"100%"} borderColor={"gray"} />
+          <View style={styles.quoteRow}>
+            <Text accessible={false} style={styles.openQuote}>“</Text>
+            <Text selectable style={styles.phrase}>{quote.phrase}</Text>
+            <Text accessible={false} style={styles.closeQuote}>”</Text>
+          </View>
+          <Text selectable style={styles.author}>— {quote.author}</Text>
 
-              <HStack mt={5} justifyContent={"space-between"} w={"100%"}>
-                <HStack>
-                  <IconButton
-                    onClick={() => {
-                      sayQuote(quote.phrase);
-                      sayQuote(quote.author);
-                    }}
-                    borderColor={"blue.500"}
-                    colorPalette={"blue.500"}
-                    variant={"solid"}
-                    rounded={"full"}
-                  >
-                    <IoVolumeHigh color={"#3b82f6"} />
-                  </IconButton>
+          <View style={styles.separator} />
+          <View style={styles.actions}>
+            <View style={styles.iconActions}>
+              {iconButton('speak', 'volume-high-outline', 'Read quote aloud', () =>
+                sayQuote(quoteText, () =>
+                  setFeedback('Unable to read this quote aloud.'),
+                ),
+              )}
+              {iconButton('copy', 'copy-outline', 'Copy quote', async () => {
+                await copy(quoteText);
+                setFeedback('Text copied to clipboard!');
+              })}
+              {iconButton('share', 'share-social-outline', 'Share quote image', () =>
+                shareQuote(cardRef, quoteText),
+              )}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: pending !== null }}
+              disabled={pending !== null}
+              onPress={() => void runAction('next', nextQuote)}
+              style={({ pressed }) => [
+                styles.nextButton,
+                pressed && styles.pressed,
+                pending !== null && styles.disabled,
+              ]}
+            >
+              <Text style={styles.nextButtonText}>New Quote</Text>
+            </Pressable>
+          </View>
+        </View>
 
-                  <IconButton
-                    onClick={() => copy(quote.phrase + "\n — " + quote.author)}
-                    borderColor={"blue.500"}
-                    colorPalette={"blue.500"}
-                    variant={"solid"}
-                    rounded={"full"}
-                  >
-                    <IoCopy color={"#3b82f6"} />
-                  </IconButton>
-
-                  <IconButton
-                    onClick={() => downloadImage()}
-                    borderColor={"blue.500"}
-                    colorPalette={"blue.500"}
-                    variant={"solid"}
-                    rounded={"full"}
-                  >
-                    <IoShareSocial color={"#3b82f6"} />
-                  </IconButton>
-                </HStack>
-                <Stack>
-                  <Button
-                    colorPalette="blue"
-                    variant="solid"
-                    rounded={"2xl"}
-                    onClick={() =>
-                      setRandomBetween0And364(Math.floor(Math.random() * 365))
-                    }
-                  >
-                    New Quote
-                  </Button>
-                </Stack>
-              </HStack>
-            </VStack>
-          </Card.Footer>
-        </Card.Root>
-
-        <Text fontWeight={"bold"} textStyle="md" textAlign={"center"} mt={1}>
-          &copy; 2024 Vitoria Moreira.
-          <br />
-          All rights reserved!
+        <Text accessibilityLiveRegion="polite" style={styles.feedback}>
+          {feedback}
         </Text>
-      </Stack>
-    </Provider>
+        <Text style={styles.copyright}>
+          © 2024 Vitoria Moreira.{'\n'}All rights reserved!
+        </Text>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <QuoteScreen />
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#3b82f6' },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    paddingVertical: 32,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 500,
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: '#ffffff',
+    boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.15)',
+  },
+  title: {
+    color: '#1f2937',
+    fontSize: 28,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 28,
+  },
+  quoteRow: { flexDirection: 'row', gap: 6 },
+  openQuote: { color: '#1f2937', fontSize: 32, fontWeight: '700' },
+  closeQuote: {
+    color: '#1f2937',
+    fontSize: 32,
+    fontWeight: '700',
+    alignSelf: 'flex-end',
+  },
+  phrase: { flex: 1, color: '#1f2937', fontSize: 18, lineHeight: 28 },
+  author: {
+    color: '#4b5563',
+    fontSize: 14,
+    fontStyle: 'italic',
+    textAlign: 'right',
+    marginTop: 16,
+  },
+  separator: { height: 1, backgroundColor: '#d1d5db', marginVertical: 24 },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  iconActions: { flexDirection: 'row', gap: 8 },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#3b82f6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextButton: {
+    minHeight: 44,
+    borderRadius: 16,
+    backgroundColor: '#2563eb',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextButtonText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
+  pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.5 },
+  feedback: {
+    color: '#ffffff',
+    textAlign: 'center',
+    marginTop: 16,
+    maxWidth: 500,
+  },
+  copyright: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+});

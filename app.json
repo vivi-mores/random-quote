@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Random Quote",
+    "slug": "random-quote",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./public/logo.png",
+    "android": {
+      "package": "com.motivationalphrases365",
+      "versionCode": 2
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./public/logo.png",
+      "name": "Random Quote"
+    },
+    "experiments": {
+      "baseUrl": "/random-quote"
+    },
+    "plugins": [
+      "expo-sharing",
+      "expo-font",
+      "./plugins/withLocalAndroidSigning.cjs"
+    ]
+  }
+}
