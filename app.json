@@ -24,7 +24,8 @@
     "plugins": [
       "expo-sharing",
       "expo-font",
-      "./plugins/withLocalAndroidSigning.cjs"
+      "./plugins/withLocalAndroidSigning.cjs",
+      "expo-status-bar"
     ]
   }
 }

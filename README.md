@@ -4,6 +4,8 @@ Aplicativo de frases aleatórias convertido para Expo e React Native, com TypeSc
 
 Mantém as 365 frases originais, o visual azul e branco, a leitura em voz alta e a cópia para a área de transferência. O botão de compartilhar gera uma imagem do cartão: no Android/iOS abre o compartilhamento nativo; na web baixa `quote.png`.
 
+O código-fonte foi alinhado ao Expo `58.1.2`, React Native `0.88.2` e Expo Status Bar `58.0.6`. Os artefatos de código `2` foram gerados antes desse ajuste e não foram reconstruídos. Para outro envio a uma faixa de teste ou produção, use um código maior que os já enviados. O Compartilhamento interno de apps permite reutilizar códigos.
+
 ## Executar
 
 Instale uma versão LTS do Node.js compatível com o Expo SDK 58 e execute nesta pasta:
@@ -57,7 +59,7 @@ O segundo comando gera o projeto Android, lê a assinatura de `credentials.json`
 
 O helper inclui as bibliotecas de execução do Java do Android Studio no ambiente do CMake. O plugin local limita os caminhos de objetos C++ a 240 caracteres para o Ninja no Windows. A minificação Java/Kotlin e a remoção de recursos estão desativadas para reduzir o tempo do build; o pacote fica maior. O app exige Android 7 ou superior.
 
-Para retomar uma compilação sem gerar novamente o projeto nativo, use `npm.cmd run build:android:local -- --skip-prebuild`, desde que `app.json` e os plugins nativos não tenham mudado.
+Para retomar uma compilação sem gerar novamente o projeto nativo, use `npm.cmd run build:android:local -- --skip-prebuild`, desde que `app.json`, os plugins e as dependências nativas não tenham mudado.
 
 ### Envio e publicação após aprovação
 
@@ -85,7 +87,7 @@ npx eas-cli@latest build --platform android --profile production
 
 O perfil `production` de `eas.json` gera um AAB para a loja. Baixe o arquivo ao terminar o build, envie primeiro a uma versão de teste interno e confira a instalação e as funcionalidades antes de promover a versão para produção. O perfil `preview` gera um APK para instalação direta.
 
-Os bundles produzidos por `expo export` não são arquivos AAB. AAB e APK de produção foram gerados localmente em `artifacts/random-quote-1.0.1-2.aab` e `artifacts/random-quote-1.0.1-2.apk`. A assinatura de upload, o código 2, a API de destino 36, a configuração PAGE_ALIGNMENT_16K do AAB e o alinhamento ZIP/ELF de 34 bibliotecas de 64 bits passaram nas verificações. Os arquivos ainda não foram enviados ao Play Console e a execução em aparelho/emulador de 16 KB ainda não foi testada.
+Os bundles produzidos por `expo export` não são arquivos AAB. AAB e APK de produção foram gerados localmente em `artifacts/random-quote-1.0.1-2.aab` e `artifacts/random-quote-1.0.1-2.apk`. A assinatura de upload, o código 2, a API de destino 36, a configuração PAGE_ALIGNMENT_16K do AAB e o alinhamento ZIP/ELF de 34 bibliotecas de 64 bits passaram nas verificações. O código 2 já foi enviado ao Play Console; o status da revisão deve ser consultado no painel. A execução em aparelho/emulador de 16 KB ainda não foi testada.
 
 ### Nova chave de upload preparada
 
@@ -105,7 +107,7 @@ Procedimento oficial: [redefinição da chave de upload](https://support.google.
 
 ### Avisos de API de destino e páginas de 16 KB
 
-O Expo SDK 58 instalado usa `targetSdkVersion` 36 e `compileSdkVersion` 37 por padrão, atendendo ao nível de API solicitado no aviso recebido. O React Native 0.88.1 e o Expo Modules Core instalados habilitam `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` na compilação nativa. A compatibilidade final com 16 KB precisa ser conferida no AAB/APK compilado e em um ambiente Android com páginas de 16 KB.
+O Expo SDK 58 instalado usa `targetSdkVersion` 36 e `compileSdkVersion` 37 por padrão, atendendo ao nível de API solicitado no aviso recebido. Na compilação do código 2, o React Native 0.88.1 e o Expo Modules Core habilitaram `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` na compilação nativa. A compatibilidade final com 16 KB precisa ser conferida no AAB/APK compilado e em um ambiente Android com páginas de 16 KB.
 
 Após o build, verifique o destino Android no Play Console e confira o alinhamento das bibliotecas nativas com o APK Analyzer do Android Studio. Para verificar também a configuração de alinhamento ZIP do AAB, use o bundletool:
 
